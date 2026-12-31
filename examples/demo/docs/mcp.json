@@ -1,0 +1,7 @@
+{
+  "name": "文档检索",
+  "summary": "演示只读文档服务配置，示例域名不提供服务。",
+  "version": "0.1.0",
+  "transport": "streamable-http",
+  "url": "https://docs.example.org/mcp"
+}

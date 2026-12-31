@@ -1,0 +1,7 @@
+{
+  "name": "港湾",
+  "summary": "以海蓝为强调色，提供浅色和深色两套配色。",
+  "version": "0.1.0",
+  "light": { "background": "#f5fafa", "foreground": "#183444", "accent": "#006d83", "contrast": 45 },
+  "dark": { "background": "#10202b", "foreground": "#daebe9", "accent": "#74d5df", "contrast": 60 }
+}

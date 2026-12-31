@@ -1,0 +1,10 @@
+{
+  "id": "demo.word-count",
+  "name": "字数统计",
+  "version": "0.1.0",
+  "summary": "在本地统计文本的字符数和非空行数。",
+  "engines": { "kona": ">=0.1.0" },
+  "runtime": { "entry": "index.mjs", "lifecycle": "on-demand" },
+  "permissions": ["mcp:contribute"],
+  "contributes": { "agentTools": { "alias": "demo_word_count" } }
+}

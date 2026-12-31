@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "summary", "version", "transport", "url"],
+  "properties": {
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 240 },
+    "version": { "type": "string", "maxLength": 64 },
+    "transport": { "const": "streamable-http" },
+    "url": { "type": "string", "pattern": "^https://[^@?#\\s]+$", "maxLength": 512 }
+  }
+}
