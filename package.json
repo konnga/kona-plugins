@@ -8,6 +8,8 @@
   },
   "scripts": {
     "new": "node scripts/new.mjs",
+    "check:skillbuddy": "node scripts/check-skillbuddy.mjs",
+    "build:skillbuddy": "node scripts/build-skillbuddy.mjs",
     "check": "node scripts/check.mjs",
     "build": "node scripts/check.mjs --build",
     "test": "node --test tests/*.test.mjs",
