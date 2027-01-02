@@ -1,68 +1,122 @@
 # Kona Extensions
 
-为 Kona 贡献插件、Skill、MCP 服务配置、主题、A2UI 卡片和 Bot 模板。每个扩展独立维护版本，仓库从源文件生成统一目录。Kona Cloud 的发布流程读取经审核的贡献，桌面按类型安装、配置或创建本地实例；合并与校验通过后仍需市场发布。
+[简体中文](README.zh-CN.md) | **English**
 
-## 选择贡献类型
+[![Validate contributions](https://github.com/konnga/kona-plugins/actions/workflows/check.yml/badge.svg)](https://github.com/konnga/kona-plugins/actions/workflows/check.yml)
 
-| 想做什么 | 类型 | 可直接参考的示例 | 使用边界 |
+Contribute plugins, Skills, MCP server configs, themes, A2UI cards and Bot templates to Kona. Every extension is versioned on its own, and the repository builds a unified catalog from the source files.
+
+> The [contribution guide](CONTRIBUTING.md), the [spec](SPEC.md) and the per-extension READMEs are currently written in Chinese.
+
+## How it works
+
+1. Extensions live as source files under `extensions/<publisher>/<slug>/`; official content lives under `extensions/kona/`.
+2. `npm run build` writes `registry.json` and `examples.json` to `dist/`. The former lists only the contributions under `extensions/`; the latter is for development preview.
+3. Kona Cloud's publishing flow reads the reviewed contributions, and the desktop app installs, configures or creates local instances by type. Passing validation and merge is still followed by a market release; being in the catalog does not mean an extension is live.
+
+Validation and index generation need no plugin dependencies, no plugin entry to be loaded and no MCP server to be reached.
+
+## Choose what to contribute
+
+| Goal | Type | Example | Boundaries |
 | --- | --- | --- | --- |
-| 让多个 Agent 复用同一套工具，或接收平台事件 | [插件](examples/demo/word-count/) | 字数统计 | 会运行 Node.js 代码，需要人工审查 |
-| 教 Agent 执行一套工作流程 | [Skill](examples/demo/review-diff/SKILL.md) | 审查代码改动 | 可从目录导入，由用户选择目标 Agent |
-| 让用户配置一个已有的 MCP 服务 | [MCP](examples/demo/docs/mcp.json) | 文档检索 | 仅声明 HTTPS 地址，示例域名不可用 |
-| 调整工作台配色 | [主题](examples/demo/harbor/theme.json) | 港湾 | 全窗口试用、应用与恢复原配色 |
-| 展示结构化结果 | [A2UI](examples/demo/build-report/a2ui.json) | 构建摘要 | 手动填写、保存项目文件，以宿主组件渲染 |
-| 创建有固定职责的 Bot | [Bot 模板](examples/demo/code-review/bot-template.json) | 代码审查助手 | 用户在本机选择项目、Agent 和模型，创建后独立维护 |
+| Let several Agents share one set of tools, or react to platform events | [Plugin](examples/demo/word-count/) | Word count | Runs Node.js code; requires manual review |
+| Teach an Agent a repeatable workflow | [Skill](examples/demo/review-diff/SKILL.md) | Review a diff | Imported from the catalog; the user picks the target Agent |
+| Let users configure an existing MCP server | [MCP](examples/demo/docs/mcp.json) | Docs lookup | Declares an HTTPS URL only; the sample domain does not resolve |
+| Restyle the workbench colors | [Theme](examples/demo/harbor/theme.json) | Harbor | Try across the whole window, apply, and restore the previous colors |
+| Present structured results | [A2UI](examples/demo/build-report/a2ui.json) | Build summary | Filled in by hand, saved as a project file, rendered with host components |
+| Create a Bot with a fixed responsibility | [Bot template](examples/demo/code-review/bot-template.json) | Code review assistant | The user picks the project, Agent and model locally; the Bot is maintained independently after creation |
 
-## 官方内容
+See [SPEC.md](SPEC.md) for the fields, versioning and index conventions of each type.
 
-正式内容源还包含独立官方插件 [GitHub](extensions/kona/github/)、[飞书](extensions/kona/feishu/)、[Figma](extensions/kona/figma/)、[Sentry](extensions/kona/sentry/)、[Webhook](extensions/kona/relay/) 与 [Vercel](extensions/kona/vercel/)。其他正式内容：[SkillBuddy 官方插件](extensions/kona/skillbuddy/)、[纸墨主题](extensions/kona/paper-ink/)、[开发助手 Bot 模板](extensions/kona/developer/)、[Microsoft Learn 配置](extensions/kona/microsoft-learn/)和[项目交接卡](extensions/kona/project-handover/)。官方内容由维护者在 official-extensions.json 按 ID 和类型逐项登记；Cloud 发布端另有独立审核白名单。普通脚手架仍拒绝保留命名空间。正式内容与 examples 示例分开，进入目录不代表已经在线发布。
+## Official content
 
-官方内容开发不包含 Skills；仍支持社区 Skill 贡献、市场发现与导入。Microsoft Learn 服务由 Microsoft 运营，Kona 维护配置；项目交接卡使用手动输入并保存为本地文件。
+Production content under `extensions/kona/` is maintained in this repository, separately from the `examples/`:
 
-## 第一次贡献
+| Name | ID | Type | Summary |
+| --- | --- | --- | --- |
+| [GitHub](extensions/kona/github/) | `kona.github` | Plugin | Issues, pull requests, check status and commit queries |
+| [Feishu](extensions/kona/feishu/) | `kona.feishu` | Plugin | Docs, group messages and session notifications |
+| [Figma](extensions/kona/figma/) | `kona.figma` | Plugin | Design links, nodes and exports |
+| [Sentry](extensions/kona/sentry/) | `kona.sentry` | Plugin | Error alerts and read-only triage |
+| [Webhook](extensions/kona/relay/) | `kona.relay` | Plugin | Enqueues WeCom and generic webhook events |
+| [Vercel](extensions/kona/vercel/) | `kona.vercel` | Plugin | Branch previews and deployment status |
+| [SkillBuddy](extensions/kona/skillbuddy/) | `kona.skillbuddy` | Plugin | Manage local Skills, MCP servers, skill packs and AI instructions |
+| [Paper Ink](extensions/kona/paper-ink/) | `kona.paper-ink` | Theme | Warm paper background and calm ink tones, with bronze-gold accents and a full code palette |
+| [Developer Assistant](extensions/kona/developer/) | `kona.developer` | Bot template | Implements requirements, investigates issues and maintains code in the current project, delivering verified changes |
+| [Microsoft Learn Docs](extensions/kona/microsoft-learn/) | `kona.microsoft-learn` | MCP | Microsoft's official documentation search config, curated by Kona; the service is run by Microsoft |
+| [Project Handover Card](extensions/kona/project-handover/) | `kona.project-handover` | A2UI | Records goals, completed work, next steps and blockers; saved as a read-only card file in the project |
 
-以 Node.js 22 或更高版本在仓库根目录运行。把 alice 和 review-api 换成你的 GitHub 用户名或组织名与扩展名。
+- Maintainers register official content item by item, with ID and type, in [official-extensions.json](official-extensions.json); the Cloud publishing side keeps a separate reviewed allowlist. Regular scaffolding still refuses reserved namespaces such as `kona`.
+- Official content development does not include Skills; contributing, discovering and importing community Skills is still supported. The handover card is filled in by hand and saved as a local file.
+
+## First contribution
+
+Requires Node.js 22+. Run from the repository root, replacing `alice` and `review-api` with your GitHub user or organization name and the extension name:
 
 ~~~sh
 npm ci --ignore-scripts
 npm run new -- skill alice/review-api
-# 编辑 extensions/alice/review-api/SKILL.md
+# Edit extensions/alice/review-api/SKILL.md
 npm run check
 ~~~
 
-命令接受 plugin、skill、mcp、theme、a2ui、bot-template。模板只提供起点，提交前请替换示例内容。一个 PR 可以包含同一场景的多个独立扩展。只随插件生效的 Skill 可以放在插件目录中。
+The command accepts plugin, skill, mcp, theme, a2ui and bot-template. Templates are only a starting point; replace the sample content before submitting. One PR may contain several independent extensions for the same scenario; a Skill that only makes sense alongside a plugin can live inside the plugin's directory.
 
-- [贡献与审核流程](CONTRIBUTING.md)
-- [文件格式、版本和索引约定](SPEC.md)
-- [示例目录](examples/demo/)
-- [许可证](LICENSE)
+| Command | What it does |
+| --- | --- |
+| `npm run check` | Validates the examples and the contributions under `extensions/` |
+| `npm run build` | Validates and writes `dist/registry.json` and `dist/examples.json` |
+| `npm test` | Runs the tests under `tests/` |
 
-运行 npm run build 在 dist 下生成 registry.json 和 examples.json。前者只收录 extensions 目录下的贡献，后者供开发预览。校验与生成索引无需安装插件依赖、加载插件入口或连接 MCP 服务。
+Generated files are not committed. Run `npm test` again when changing rules, templates or tooling. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full flow and the review checklist for each type.
 
-## 开发 SkillBuddy
+## Repository layout
 
-界面源码位于 packages/skillbuddy，发布目录位于 extensions/kona/skillbuddy，沿用 AGPL-3.0-only 许可证。当前构建需已安装依赖的 Kona SDK 工作树：
-
-~~~sh
-node scripts/check-skillbuddy.mjs --sdk ../kona-plugin-system
-node scripts/build-skillbuddy.mjs --sdk ../kona-plugin-system
-# 同步桌面的首次安装快照
-node scripts/build-skillbuddy.mjs --sdk ../kona-plugin-system --sync-to ../kona-plugin-system
+~~~text
+examples/demo/           The six examples; also the source of the scaffolding templates
+extensions/<owner>/      Community contributions, at <GitHub user or organization>/<slug>
+extensions/kona/         Official content
+packages/providers/      Sources of the GitHub, Feishu, Figma, Sentry, Webhook and Vercel plugins
+packages/skillbuddy/     SkillBuddy UI sources
+schemas/                 Manifest schema snapshots
+scripts/                 Validation, catalog, build and scaffolding scripts
+tests/                   Tests
+official-extensions.json Allowlist of official content
 ~~~
 
-运行时包不依赖工作树。UI API v1 共享宿主 Vue、Buddy UI 和界面工具；只有逐项审核的 kona.skillbuddy 可以提供桌面 UI，普通插件不开放此权限。改动源码后重新构建发布文件、维护 SemVer 并通过目录校验；合并不会自动上架 Cloud。
+## Developing official packages
 
-## 开发平台插件
+Building and checking requires a Kona SDK checkout with its dependencies installed, by default at `../kona-plugin-system`; override it with `--sdk <path>` or the `KONA_SDK_ROOT` environment variable. The built runtime packages do not depend on that checkout.
 
-六个平台插件的源码位于 packages/providers，各自的清单与可分发产物位于 extensions/kona/<名称>，均沿用 AGPL-3.0-only。共享源码只在构建时复用，每个发布包的 index.mjs 都包含所需代码，不依赖桌面构建分块、工作树或 npm install。
+### SkillBuddy
+
+The UI sources live in `packages/skillbuddy` and the published directory is `extensions/kona/skillbuddy`, both under AGPL-3.0-only.
 
 ~~~sh
-node scripts/build-providers.mjs --sdk ../kona-plugin-system
-node scripts/check-providers.mjs --sdk ../kona-plugin-system
+npm run check:skillbuddy -- --sdk ../kona-plugin-system
+npm run build:skillbuddy -- --sdk ../kona-plugin-system
+# Sync the desktop first-install snapshot
+npm run build:skillbuddy -- --sdk ../kona-plugin-system --sync-to ../kona-plugin-system
+~~~
+
+UI API v1 shares the host's Vue, Buddy UI and UI utilities. Only the individually reviewed `kona.skillbuddy` may provide a desktop UI; regular plugins are not granted this permission. After changing the sources, rebuild the published files, maintain SemVer and pass the catalog validation; merging does not automatically publish to Cloud.
+
+### Platform plugins
+
+The sources of the six platform plugins live in `packages/providers`; each manifest and distributable lives in `extensions/kona/<name>`, all under AGPL-3.0-only. Shared source is reused only at build time, and every published `index.mjs` contains all the code it needs without relying on desktop build chunks, the checkout or `npm install`.
+
+~~~sh
+npm run build:providers -- --sdk ../kona-plugin-system
+npm run check:providers -- --sdk ../kona-plugin-system
 npm test
 npm run build
-# 更新桌面离线首次安装快照，保留其他包的发布回执
-node scripts/build-providers.mjs --sdk ../kona-plugin-system --sync-to ../kona-plugin-system
+# Update the desktop offline first-install snapshot, keeping every other package's release receipt
+npm run build:providers -- --sdk ../kona-plugin-system --sync-to ../kona-plugin-system
 ~~~
 
-每个包分别维护清单中的版本与 engines.kona。更改源码后重建对应发布产物，审核目录中的所有文件及权限，再由 Cloud 固定提交发布。更新保留本机配置与启停状态，凭据按稳定插件 ID 保存在宿主。GitHub 附带的工作流 Skill 随插件版本交付；不单独发布为官方 Skill。平台账号和真实 API 的接入验收需相应授权，离线协议测试不代表真实账号已验证。
+Each package maintains the version and `engines.kona` in its own manifest. After changing the sources, rebuild the corresponding distributable, review every file and permission in the directory, and let Cloud pin the commit for release. Updates keep local configuration and enabled state; credentials are stored by the host under the stable plugin ID. The workflow Skill bundled with GitHub ships with the plugin's version and is not published as a separate official Skill. Acceptance against real platform accounts and APIs requires the corresponding authorization; offline protocol tests do not mean a real account has been verified.
+
+## License
+
+The repository is [MIT](LICENSE). The sources under `packages/` and the seven official plugin directories (including their distributables) are AGPL-3.0-only; see the `LICENSE` in each directory. Keep the original license and attribution when redistributing content.
