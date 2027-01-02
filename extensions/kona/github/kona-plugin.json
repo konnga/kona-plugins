@@ -1,0 +1,109 @@
+{
+  "id": "kona.github",
+  "name": "GitHub",
+  "version": "0.1.0",
+  "summary": "Issues、PR、检查状态与提交查询",
+  "engines": {
+    "kona": ">=0.1.7"
+  },
+  "runtime": {
+    "entry": "index.mjs",
+    "lifecycle": "on-demand"
+  },
+  "permissions": [
+    "network",
+    "intents:write",
+    "events:subscribe",
+    "mcp:contribute",
+    "workspace:read"
+  ],
+  "networkHosts": [
+    "api.github.com"
+  ],
+  "auth": {
+    "mode": "hybrid",
+    "secretKeys": [
+      "token"
+    ],
+    "cloudProvider": "github",
+    "description": "配置 Personal Access Token 提升 API 额度并访问私有仓库；留空时自动尝试 GH_TOKEN / GITHUB_TOKEN 或匿名读取公开仓库。"
+  },
+  "settings": [
+    {
+      "key": "cloudOAuth",
+      "type": "boolean",
+      "label": "使用 Kona Cloud 的 GitHub 授权",
+      "defaultValue": false
+    },
+    {
+      "key": "cloudWebhook",
+      "type": "boolean",
+      "label": "将云端 GitHub 信号同步到本地意图池",
+      "defaultValue": false
+    },
+    {
+      "key": "token",
+      "type": "secret",
+      "label": "Personal Access Token",
+      "placeholder": "ghp_... / github_pat_...",
+      "required": false
+    },
+    {
+      "key": "apiBaseUrl",
+      "type": "url",
+      "label": "API 地址",
+      "placeholder": "https://api.github.com",
+      "defaultValue": "https://api.github.com"
+    },
+    {
+      "key": "defaultRepo",
+      "type": "string",
+      "label": "默认仓库 (owner/repo)",
+      "placeholder": "例如：konnga/kona",
+      "required": false
+    },
+    {
+      "key": "syncFailedRuns",
+      "type": "boolean",
+      "label": "拉取失败的 Actions CI",
+      "defaultValue": true
+    }
+  ],
+  "contributes": {
+    "sensor": {
+      "id": "github-signals",
+      "label": "拉取 GitHub 信号（Issues / PR / 失败 CI）",
+      "triggers": [
+        "manual",
+        "webhook"
+      ]
+    },
+    "contextResolvers": [
+      {
+        "id": "github-url",
+        "label": "GitHub 链接上下文",
+        "urlPatterns": [
+          "https://github.com/*/*/issues/*",
+          "https://github.com/*/*/pull/*",
+          "https://github.com/*/*/commit/*",
+          "https://github.com/*/*/actions/runs/*"
+        ]
+      }
+    ],
+    "agentTools": {
+      "alias": "github",
+      "description": "读取 GitHub Issue、PR、Commit 与 CI 检查状态"
+    },
+    "skills": [
+      "skills/github-workflow"
+    ],
+    "actuator": {
+      "events": [
+        "session.created",
+        "turn.completed",
+        "worktree.ready"
+      ],
+      "statusPills": true
+    }
+  }
+}

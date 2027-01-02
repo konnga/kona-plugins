@@ -1,0 +1,56 @@
+{
+  "id": "kona.figma",
+  "name": "Figma",
+  "version": "0.1.0",
+  "engines": {
+    "kona": ">=0.1.7"
+  },
+  "runtime": {
+    "entry": "index.mjs",
+    "lifecycle": "on-demand"
+  },
+  "permissions": [
+    "network",
+    "mcp:contribute"
+  ],
+  "settings": [
+    {
+      "key": "cloudOAuth",
+      "type": "boolean",
+      "label": "使用 Kona Cloud 授权",
+      "defaultValue": false
+    },
+    {
+      "key": "token",
+      "type": "secret",
+      "label": "Personal Access Token"
+    }
+  ],
+  "contributes": {
+    "contextResolvers": [
+      {
+        "id": "figma-url",
+        "label": "Figma 链接上下文",
+        "urlPatterns": [
+          "https://www.figma.com/file/*",
+          "https://www.figma.com/board/*",
+          "https://www.figma.com/design/*"
+        ]
+      }
+    ],
+    "agentTools": {
+      "alias": "figma"
+    }
+  },
+  "networkHosts": [
+    "api.figma.com"
+  ],
+  "auth": {
+    "mode": "hybrid",
+    "secretKeys": [
+      "token"
+    ],
+    "cloudProvider": "figma"
+  },
+  "summary": "设计链接、节点与切图"
+}

@@ -274,11 +274,11 @@ function check(ok, message) {
   if (!ok) throw new Error(message)
 }
 
-export function identity(owner, slug, { allowReservedOwners = false } = {}) {
+export function identity(owner, slug, { allowReservedOwners = false, officialExtensions = {} } = {}) {
   const id = owner + '.' + slug
   check([owner, slug].every(part => typeof part === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(part))
     && id.length <= 64, 'Expected publisher/slug in lowercase kebab-case, at most 64 characters total')
-  check(allowReservedOwners || !RESERVED_OWNERS.has(owner), `Publisher "${owner}" is reserved`)
+  check(allowReservedOwners || !RESERVED_OWNERS.has(owner) || (owner === 'kona' && Object.hasOwn(officialExtensions, id)), `Publisher "${owner}" is reserved`)
   return id
 }
 
@@ -363,7 +363,18 @@ function validatePublicHostname(host, { allowPlaceholderDomains = false } = {}, 
 
 function plugin(data, id, files, allowed, options = {}) {
   check(data.id === id, 'Plugin id must match publisher.slug')
-  check(!id.startsWith('kona.'), 'The kona namespace is reserved for built-in plugins')
+  const reviewedOfficial = Object.hasOwn(options.officialExtensions ?? {}, id) && options.officialExtensions[id] === 'plugin'
+  const reviewedUi = id === 'kona.skillbuddy' && reviewedOfficial
+  check(!id.startsWith('kona.') || reviewedOfficial, 'The kona namespace requires an explicitly reviewed official plugin')
+  check(!data.ui || reviewedUi, 'Desktop UI is restricted to reviewed official SkillBuddy')
+  if (data.ui) {
+    check(data.ui.apiVersion === 1 && data.permissions.includes('ui:workspace'), 'Official UI requires API v1 and ui:workspace')
+    for (const path of [data.ui.entry, ...data.ui.styles]) {
+      check(files.has(path), 'Missing declared UI file: ' + path)
+      allowed.add(path)
+    }
+  }
+  check(!data.permissions.includes('ui:workspace') || Boolean(data.ui && reviewedUi), 'ui:workspace requires reviewed official UI')
   check(semver.validRange(data.engines.kona.trim()) && data.engines.kona.trim(), 'Invalid engines.kona')
   check(data.runtime.entry === 'index.mjs' && files.has('index.mjs'), 'Plugin requires index.mjs at its root')
   validatePluginModules(files, allowed)
@@ -384,7 +395,7 @@ function plugin(data, id, files, allowed, options = {}) {
   check(!contributes.agentTools || permissions.has('mcp:contribute'), 'Tools require mcp:contribute')
   if (contributes.agentTools) {
     const { alias } = contributes.agentTools
-    check(alias !== 'kona' && !alias.startsWith('kona_'), `Tool alias "${alias}" is reserved for Kona built-in MCP tools`)
+    check((alias !== 'github' || (id === 'kona.github' && reviewedOfficial)) && alias !== 'kona' && !alias.startsWith('kona_'), `Tool alias "${alias}" is reserved for Kona built-in MCP tools`)
   }
   check(!contributes.actuator?.events.length || permissions.has('events:subscribe'), 'Events require events:subscribe')
   const settings = data.settings ?? []
@@ -471,6 +482,7 @@ function entry(dir, owner, slug, options) {
   check(found.length === 1, 'Expected exactly one manifest')
   const [manifest] = found
   const kind = manifests.get(manifest)
+  if (owner === 'kona' && !options?.allowReservedOwners) check(options?.officialExtensions?.[id] === kind, 'Official content type must match the reviewed allowlist')
   const allowed = new Set([manifest, 'README.md', 'LICENSE'])
   const text = files.get(manifest).text
   const data = kind === 'skill' ? skill(text, slug) : JSON.parse(text)
@@ -498,7 +510,7 @@ function entry(dir, owner, slug, options) {
 
 export function catalog(root, options = {}) {
   const entries = []
-  const aliases = new Set(['github']) // The built-in kona.github plugin owns this alias.
+  const aliases = new Set()
   for (const owner of directories(root)) {
     for (const slug of directories(join(root, owner))) {
       try {

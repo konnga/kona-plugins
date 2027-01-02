@@ -1,0 +1,84 @@
+{
+  "id": "kona.sentry",
+  "name": "Sentry",
+  "version": "0.1.0",
+  "engines": {
+    "kona": ">=0.1.7"
+  },
+  "runtime": {
+    "entry": "index.mjs",
+    "lifecycle": "on-demand"
+  },
+  "permissions": [
+    "intents:write"
+  ],
+  "settings": [
+    {
+      "key": "cloudWebhook",
+      "type": "boolean",
+      "label": "将云端信号同步到本地意图池",
+      "defaultValue": false
+    },
+    {
+      "key": "projectId",
+      "label": "关联本地项目",
+      "type": "select"
+    },
+    {
+      "key": "autoTriage",
+      "label": "新告警自动只读预检",
+      "type": "boolean",
+      "defaultValue": false
+    },
+    {
+      "key": "triageAgent",
+      "label": "预检 Agent",
+      "type": "select",
+      "defaultValue": "codex",
+      "options": [
+        {
+          "label": "Codex",
+          "value": "codex"
+        },
+        {
+          "label": "Claude Code",
+          "value": "claude"
+        }
+      ]
+    },
+    {
+      "key": "dailyLimit",
+      "type": "select",
+      "label": "每日预检上限",
+      "defaultValue": "3",
+      "options": [
+        {
+          "label": "1",
+          "value": "1"
+        },
+        {
+          "label": "3",
+          "value": "3"
+        },
+        {
+          "label": "5",
+          "value": "5"
+        },
+        {
+          "label": "10",
+          "value": "10"
+        }
+      ]
+    }
+  ],
+  "contributes": {
+    "sensor": {
+      "id": "sentry-signals",
+      "label": "Sentry",
+      "triggers": [
+        "webhook"
+      ]
+    }
+  },
+  "summary": "异常告警与只读预检"
+}

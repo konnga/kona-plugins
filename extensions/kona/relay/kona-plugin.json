@@ -1,0 +1,33 @@
+{
+  "id": "kona.relay",
+  "name": "Webhook",
+  "version": "0.1.0",
+  "engines": {
+    "kona": ">=0.1.7"
+  },
+  "runtime": {
+    "entry": "index.mjs",
+    "lifecycle": "on-demand"
+  },
+  "permissions": [
+    "intents:write"
+  ],
+  "settings": [
+    {
+      "key": "cloudWebhook",
+      "type": "boolean",
+      "label": "将云端信号同步到本地意图池",
+      "defaultValue": false
+    }
+  ],
+  "contributes": {
+    "sensor": {
+      "id": "relay-signals",
+      "label": "Webhook",
+      "triggers": [
+        "webhook"
+      ]
+    }
+  },
+  "summary": "企业微信与通用 Webhook 入池"
+}

@@ -1,0 +1,121 @@
+{
+  "name": "项目交接卡",
+  "summary": "记录目标、完成事项、下一步和阻塞，保存为项目中的只读卡片文件。",
+  "version": "0.1.0",
+  "inputs": [
+    {
+      "nodeId": "project",
+      "label": "项目名称"
+    },
+    {
+      "nodeId": "context",
+      "label": "背景与目标"
+    },
+    {
+      "nodeId": "completed",
+      "label": "已完成"
+    },
+    {
+      "nodeId": "next",
+      "label": "下一步"
+    },
+    {
+      "nodeId": "risks",
+      "label": "风险与阻塞"
+    }
+  ],
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "project-handover",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "project-handover",
+        "components": [
+          {
+            "id": "root",
+            "component": "Card",
+            "child": "body"
+          },
+          {
+            "id": "body",
+            "component": "Column",
+            "children": [
+              "title",
+              "project-label",
+              "project",
+              "context-label",
+              "context",
+              "completed-label",
+              "completed",
+              "next-label",
+              "next",
+              "risks-label",
+              "risks"
+            ]
+          },
+          {
+            "id": "title",
+            "component": "Text",
+            "text": "项目交接"
+          },
+          {
+            "id": "project-label",
+            "component": "Text",
+            "text": "项目名称"
+          },
+          {
+            "id": "project",
+            "component": "Text",
+            "text": "填写项目名称"
+          },
+          {
+            "id": "context-label",
+            "component": "Text",
+            "text": "背景与目标"
+          },
+          {
+            "id": "context",
+            "component": "Text",
+            "text": "说明项目背景和本次目标。"
+          },
+          {
+            "id": "completed-label",
+            "component": "Text",
+            "text": "已完成"
+          },
+          {
+            "id": "completed",
+            "component": "Text",
+            "text": "列出已完成事项与验证结果。"
+          },
+          {
+            "id": "next-label",
+            "component": "Text",
+            "text": "下一步"
+          },
+          {
+            "id": "next",
+            "component": "Text",
+            "text": "列出接手后的具体行动。"
+          },
+          {
+            "id": "risks-label",
+            "component": "Text",
+            "text": "风险与阻塞"
+          },
+          {
+            "id": "risks",
+            "component": "Text",
+            "text": "说明待确认事项；没有时填写“无”。"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -8,6 +8,21 @@ import { catalog } from '../scripts/catalog.mjs'
 
 const EXAMPLE_OPTS = { allowReservedOwners: true, allowPlaceholderDomains: true }
 
+test('official production content requires the reviewed ID and kind; scaffolding still rejects reserved owners', t => {
+  const officialExtensions = JSON.parse(readFileSync('official-extensions.json', 'utf8'))
+  const contributions = temp(t)
+  cpSync('extensions/kona/developer', join(contributions, 'kona/developer'), { recursive: true })
+  const registry = catalog(contributions, { officialExtensions })
+  const item = registry.entries.find(entry => entry.id === 'kona.developer')
+  assert.equal(item?.kind, 'bot-template')
+  assert.ok(item.files['bot-template.json'])
+  assert.throws(() => catalog(contributions), /reserved/)
+  assert.throws(() => catalog(contributions, { officialExtensions: { 'kona.developer': 'skill' } }), /type must match/)
+  const cwd = temp(t)
+  const result = spawnSync(process.execPath, [resolve('scripts/new.mjs'), 'bot-template', 'kona/developer'], { cwd, encoding: 'utf8' })
+  assert.notEqual(result.status, 0)
+})
+
 function temp(t) {
   const path = mkdtempSync(join(tmpdir(), 'kona-catalog-'))
   t.after(() => rmSync(path, { recursive: true, force: true }))
@@ -161,7 +176,7 @@ for (const [label, file, mutate, pattern] of [
   ['networkHosts with IP literal', 'word-count/kona-plugin.json', d => { d.permissions.push('network'); d.networkHosts = ['127.0.0.1'] }, /public DNS/],
   ['networkHosts with home.arpa', 'word-count/kona-plugin.json', d => { d.permissions.push('network'); d.networkHosts = ['intranet.home.arpa'] }, /special-use domains/],
   ['secret defaults', 'word-count/kona-plugin.json', d => { d.settings = [{ key: 'token', type: 'secret', label: 'Token', defaultValue: 'x' }] }, /Secret/],
-  ['built-in github alias', 'word-count/kona-plugin.json', d => { d.contributes.agentTools.alias = 'github' }, /Duplicate tool alias/],
+  ['official github alias', 'word-count/kona-plugin.json', d => { d.contributes.agentTools.alias = 'github' }, /reserved for Kona/],
   ['reserved kona alias', 'word-count/kona-plugin.json', d => { d.contributes.agentTools.alias = 'kona' }, /reserved for Kona built-in/],
   ['reserved kona_ prefix alias', 'word-count/kona-plugin.json', d => { d.contributes.agentTools.alias = 'kona_custom' }, /reserved for Kona built-in/],
   ['local MCP service', 'docs/mcp.json', d => { d.url = 'https://127.0.0.1/mcp' }, /public DNS/],
@@ -203,5 +218,43 @@ test('manual card inputs must reference distinct Text nodes and never allow expr
   for (const inputs of [[{ nodeId: 'root', label: '错误目标' }], [{ nodeId: 'title', label: ' ' }], [{ nodeId: 'missing', label: '缺失' }], [{ nodeId: 'title', label: '标题' }, { nodeId: 'title', label: '重复' }], [{ nodeId: 'title', label: '标题', expression: 'readFile()' }]]) {
     edit(dir, 'build-report/a2ui.json', data => { data.inputs = inputs })
     assert.throws(() => catalog(dir, EXAMPLE_OPTS))
+  }
+})
+
+test('official SkillBuddy UI is indexed statically and cannot grant renderer loading to community plugins', t => {
+  const officialExtensions = JSON.parse(readFileSync('official-extensions.json', 'utf8'))
+  const item = catalog('extensions', { officialExtensions }).entries.find(entry => entry.id === 'kona.skillbuddy')
+  assert.equal(item.kind, 'plugin')
+  assert.ok(item.files['ui.mjs'])
+  assert.ok(item.files['ui.css'])
+  for (const mutate of [data => { data.ui.apiVersion = 2 }, data => { data.permissions = [] }]) {
+    const dir = temp(t)
+    cpSync('extensions/kona/skillbuddy', join(dir, 'kona/skillbuddy'), { recursive: true })
+    const path = join(dir, 'kona/skillbuddy/kona-plugin.json')
+    const data = JSON.parse(readFileSync(path, 'utf8')); mutate(data); writeFileSync(path, JSON.stringify(data))
+    assert.throws(() => catalog(dir, { officialExtensions }), /API v1|ui:workspace/)
+  }
+  const dir = fixture(t)
+  edit(dir, 'word-count/kona-plugin.json', data => {
+    data.ui = { apiVersion: 1, entry: 'ui.mjs', styles: ['ui.css'] }
+    data.permissions.push('ui:workspace')
+  })
+  assert.throws(() => catalog(dir, EXAMPLE_OPTS), /restricted to reviewed/)
+})
+
+test('all seven official plugins are independently indexed and providers cannot claim desktop UI', t => {
+  const officialExtensions = JSON.parse(readFileSync('official-extensions.json', 'utf8'))
+  const entries = catalog('extensions', { officialExtensions }).entries.filter(entry => entry.kind === 'plugin')
+  assert.deepEqual(entries.map(entry => entry.id).sort(), ['feishu', 'figma', 'github', 'relay', 'sentry', 'skillbuddy', 'vercel'].map(name => 'kona.' + name))
+  for (const item of entries) assert.ok(item.files['index.mjs'])
+  for (const mutate of [
+    data => { data.ui = { apiVersion: 1, entry: 'ui.mjs', styles: ['ui.css'] } },
+    data => { data.permissions.push('ui:workspace') },
+  ]) {
+    const root = temp(t)
+    cpSync('extensions/kona/figma', join(root, 'kona/figma'), { recursive: true })
+    const path = join(root, 'kona/figma/kona-plugin.json')
+    const data = JSON.parse(readFileSync(path, 'utf8')); mutate(data); writeFileSync(path, JSON.stringify(data))
+    assert.throws(() => catalog(root, { officialExtensions }), /restricted|reviewed official UI/)
   }
 })

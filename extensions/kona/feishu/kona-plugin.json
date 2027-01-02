@@ -1,0 +1,101 @@
+{
+  "id": "kona.feishu",
+  "name": "飞书",
+  "version": "0.1.0",
+  "engines": {
+    "kona": ">=0.1.7"
+  },
+  "runtime": {
+    "entry": "index.mjs",
+    "lifecycle": "on-demand"
+  },
+  "permissions": [
+    "network",
+    "intents:write",
+    "mcp:contribute",
+    "events:subscribe"
+  ],
+  "settings": [
+    {
+      "key": "cloudOAuth",
+      "type": "boolean",
+      "label": "使用 Kona Cloud 授权",
+      "defaultValue": false
+    },
+    {
+      "key": "token",
+      "type": "secret",
+      "label": "User Access Token"
+    },
+    {
+      "key": "cloudWebhook",
+      "type": "boolean",
+      "label": "将云端信号同步到本地意图池",
+      "defaultValue": false
+    },
+    {
+      "key": "projectId",
+      "label": "关联本地项目",
+      "type": "select"
+    },
+    {
+      "key": "botWebhook",
+      "label": "群机器人 Webhook",
+      "type": "secret"
+    },
+    {
+      "key": "notify",
+      "label": "推送审批、完成和预览卡片",
+      "type": "boolean",
+      "defaultValue": false
+    },
+    {
+      "key": "cloudPage",
+      "label": "移动审批页（可选）",
+      "type": "string",
+      "placeholder": "https://cloud.kona-ai.cv"
+    }
+  ],
+  "contributes": {
+    "contextResolvers": [
+      {
+        "id": "feishu-url",
+        "label": "飞书 链接上下文",
+        "urlPatterns": [
+          "https://*.feishu.cn/docx/*"
+        ]
+      }
+    ],
+    "sensor": {
+      "id": "feishu-signals",
+      "label": "飞书",
+      "triggers": [
+        "webhook"
+      ]
+    },
+    "agentTools": {
+      "alias": "feishu"
+    },
+    "actuator": {
+      "events": [
+        "approval.requested",
+        "approval.resolved",
+        "turn.completed",
+        "turn.failed",
+        "preview.ready"
+      ]
+    }
+  },
+  "networkHosts": [
+    "open.feishu.cn"
+  ],
+  "auth": {
+    "mode": "hybrid",
+    "secretKeys": [
+      "token",
+      "botWebhook"
+    ],
+    "cloudProvider": "feishu"
+  },
+  "summary": "文档、群消息与会话通知"
+}

@@ -1,0 +1,29 @@
+{
+  "name": "纸墨",
+  "summary": "暖纸底色与沉静墨色，搭配棕金强调色和完整代码配色。",
+  "version": "0.1.0",
+  "light": {
+    "background": "#f7f3eb",
+    "foreground": "#292720",
+    "accent": "#88603d",
+    "contrast": 52,
+    "syntax": {
+      "keyword": "#85415c",
+      "string": "#36634a",
+      "number": "#855021",
+      "function": "#355e80"
+    }
+  },
+  "dark": {
+    "background": "#211f1c",
+    "foreground": "#ece5d9",
+    "accent": "#d9b58a",
+    "contrast": 58,
+    "syntax": {
+      "keyword": "#dca7bc",
+      "string": "#a9c596",
+      "number": "#e1b17c",
+      "function": "#a0bdd9"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "kona.developer": "bot-template",
+  "kona.skillbuddy": "plugin",
+  "kona.paper-ink": "theme",
+  "kona.microsoft-learn": "mcp",
+  "kona.project-handover": "a2ui",
+  "kona.github": "plugin",
+  "kona.feishu": "plugin",
+  "kona.figma": "plugin",
+  "kona.sentry": "plugin",
+  "kona.relay": "plugin",
+  "kona.vercel": "plugin"
+}

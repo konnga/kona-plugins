@@ -1,0 +1,48 @@
+{
+  "id": "kona.skillbuddy",
+  "name": "SkillBuddy",
+  "version": "0.1.0",
+  "summary": "管理本机 Skills、MCP、技能包与 AI 指令",
+  "engines": {
+    "kona": ">=0.1.7"
+  },
+  "runtime": {
+    "entry": "index.mjs",
+    "lifecycle": "on-demand"
+  },
+  "permissions": [
+    "ui:workspace"
+  ],
+  "auth": {
+    "mode": "none"
+  },
+  "i18n": {
+    "en": {
+      "summary": "Manage local Skills, MCP servers, skill packs, and AI instructions"
+    },
+    "ja": {
+      "summary": "ローカルの Skills、MCP、スキルパック、AI 指示を管理"
+    },
+    "ko": {
+      "summary": "로컬 Skills, MCP, 스킬 팩 및 AI 지침 관리"
+    }
+  },
+  "contributes": {
+    "workspaces": [
+      {
+        "id": "skillbuddy",
+        "title": "SkillBuddy",
+        "view": "capabilities",
+        "icon": "blocks",
+        "statusBar": true
+      }
+    ]
+  },
+  "ui": {
+    "apiVersion": 1,
+    "entry": "ui.mjs",
+    "styles": [
+      "ui.css"
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "id": "kona.vercel",
+  "name": "Vercel",
+  "version": "0.1.0",
+  "engines": {
+    "kona": ">=0.1.7"
+  },
+  "runtime": {
+    "entry": "index.mjs",
+    "lifecycle": "on-demand"
+  },
+  "permissions": [
+    "network",
+    "events:subscribe",
+    "workspace:read"
+  ],
+  "networkHosts": [
+    "api.vercel.com"
+  ],
+  "auth": {
+    "mode": "byok",
+    "secretKeys": [
+      "token",
+      "deployHook"
+    ]
+  },
+  "settings": [
+    {
+      "key": "projectId",
+      "label": "关联本地项目",
+      "type": "select"
+    },
+    {
+      "key": "vercelProject",
+      "type": "string",
+      "label": "Vercel 项目 ID"
+    },
+    {
+      "key": "teamId",
+      "type": "string",
+      "label": "团队 ID（可选）"
+    },
+    {
+      "key": "token",
+      "type": "secret",
+      "label": "Vercel Token"
+    },
+    {
+      "key": "deployHook",
+      "type": "secret",
+      "label": "预览 Deploy Hook（可选）"
+    },
+    {
+      "key": "hookBranch",
+      "type": "string",
+      "label": "Hook 绑定的预览分支"
+    }
+  ],
+  "contributes": {
+    "actuator": {
+      "events": [
+        "worktree.ready",
+        "session.created",
+        "turn.completed"
+      ],
+      "statusPills": true
+    }
+  },
+  "summary": "分支预览与部署状态"
+}

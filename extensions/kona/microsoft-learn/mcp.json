@@ -1,0 +1,7 @@
+{
+  "name": "Microsoft Learn 文档",
+  "summary": "由 Kona 整理的微软官方文档检索配置，服务由 Microsoft 运营。",
+  "version": "0.1.0",
+  "transport": "streamable-http",
+  "url": "https://learn.microsoft.com/api/mcp"
+}
