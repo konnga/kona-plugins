@@ -10,7 +10,9 @@
     "new": "node scripts/new.mjs",
     "check": "node scripts/check.mjs",
     "build": "node scripts/check.mjs --build",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "build:providers": "node scripts/build-providers.mjs",
+    "check:providers": "node scripts/check-providers.mjs"
   },
   "dependencies": {
     "ajv": "8.21.0",
