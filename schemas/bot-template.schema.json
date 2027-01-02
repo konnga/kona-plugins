@@ -1,0 +1,183 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*\\.[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "allOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "string",
+          "pattern": "^[^\\u0000]*$"
+        }
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "allOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "string",
+          "pattern": "^[^\\u0000]*$"
+        }
+      ]
+    },
+    "instructions": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "allOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "string",
+          "pattern": "^[^\\u0000]*$"
+        }
+      ]
+    },
+    "avatar": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "const": "round"
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 999999
+            },
+            "face": {
+              "type": "object",
+              "properties": {
+                "shape": {
+                  "type": "string",
+                  "enum": [
+                    "circle",
+                    "pebble",
+                    "square",
+                    "capsule",
+                    "triangle",
+                    "hexagon",
+                    "cloud",
+                    "drop"
+                  ]
+                },
+                "mood": {
+                  "type": "string",
+                  "enum": [
+                    "calm",
+                    "focused",
+                    "surprised",
+                    "excited",
+                    "happy",
+                    "laughing",
+                    "angry",
+                    "sad",
+                    "scared",
+                    "skeptical",
+                    "confused",
+                    "curious",
+                    "smug",
+                    "shy",
+                    "bored",
+                    "sleepy"
+                  ]
+                },
+                "color": {
+                  "type": "string",
+                  "enum": [
+                    "ink",
+                    "brown",
+                    "red",
+                    "orange",
+                    "amber",
+                    "green",
+                    "mint",
+                    "blue",
+                    "violet",
+                    "pink",
+                    "gray",
+                    "cream"
+                  ]
+                }
+              },
+              "required": [
+                "shape",
+                "mood",
+                "color"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "style",
+            "seed"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "boop",
+                "bottts-neutral",
+                "bottts",
+                "voxel-bot"
+              ]
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 999999
+            }
+          },
+          "required": [
+            "style",
+            "seed"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "version",
+    "name",
+    "summary",
+    "instructions",
+    "avatar"
+  ],
+  "additionalProperties": false
+}

@@ -8,15 +8,260 @@ import semver from 'semver'
 
 const ajv = new Ajv({ strict: true })
 const manifests = new Map([['kona-plugin.json', 'plugin'], ['SKILL.md', 'skill'],
-  ['mcp.json', 'mcp'], ['theme.json', 'theme'], ['a2ui.json', 'a2ui']])
+  ['mcp.json', 'mcp'], ['theme.json', 'theme'], ['a2ui.json', 'a2ui'], ['bot-template.json', 'bot-template']])
 const RESERVED_OWNERS = new Set(['kona', 'konnga', 'demo', 'official', 'system', 'builtin'])
 const SPECIAL_DOMAINS = [
   'localhost', 'local', 'internal', 'home.arpa', 'lan', 'corp', 'intranet',
   'test', 'invalid', 'nip.io', 'sslip.io', 'localtest.me', 'lvh.me',
 ]
 const PLACEHOLDER_DOMAINS = ['example.com', 'example.org', 'example.net']
-const STATIC_IMPORT_RE = /(?:^|[\r\n;])\s*(?:import|export)\s+(?:[^'"\r\n]*?\s+from\s+)?['"]([^'"]+)['"]/g
-const DYNAMIC_IMPORT_RE = /\bimport\s*\(\s*([^)]+)\s*\)/g
+const REGEX_PRECEDING_KEYWORDS = new Set(['return', 'throw', 'case', 'typeof', 'void', 'delete', 'await', 'yield', 'in', 'of', 'instanceof', 'new', 'else', 'do'])
+
+export function summarizeSkillDescription(raw) {
+  const trimmed = raw.trim()
+  if (trimmed.length <= 240) return trimmed
+  let cut = 239
+  const code = trimmed.charCodeAt(cut - 1)
+  if (code >= 0xd800 && code <= 0xdbff) cut -= 1
+  return trimmed.slice(0, cut).trimEnd() + '…'
+}
+
+function isIdentStart(ch) {
+  return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch === '_' || ch === '$'
+}
+
+function isIdentPart(ch) {
+  return isIdentStart(ch) || (ch >= '0' && ch <= '9')
+}
+
+function canStartRegex(prev) {
+  if (!prev) return true
+  if (prev.type === 'punct') return prev.value !== ')' && prev.value !== ']'
+  if (prev.type === 'ident') return REGEX_PRECEDING_KEYWORDS.has(prev.value)
+  return false
+}
+
+function readStringLiteral(source, start, current) {
+  const quote = source[start]
+  let i = start + 1
+  let value = ''
+  while (i < source.length) {
+    const ch = source[i]
+    if (ch === '\\') {
+      check(i + 1 < source.length, `Unterminated escape sequence in ${current}`)
+      const next = source[i + 1]
+      if (next === 'n') value += '\n'
+      else if (next === 'r') value += '\r'
+      else if (next === 't') value += '\t'
+      else value += next
+      i += 2
+      continue
+    }
+    if (ch === quote) {
+      return { token: { type: 'string', value }, next: i + 1 }
+    }
+    check(ch !== '\n' && ch !== '\r', `Unterminated string literal in ${current}`)
+    value += ch
+    i += 1
+  }
+  throw new Error(`Unterminated string literal in ${current}`)
+}
+
+function tokenizeJs(source, current, start = 0, stopAtClosingBrace = false) {
+  const tokens = []
+  let i = start
+  let braceDepth = 0
+  while (i < source.length) {
+    const ch = source[i]
+    if (ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n' || ch === '\f' || ch === '\v') {
+      i += 1
+      continue
+    }
+    if (ch === '/' && source[i + 1] === '/') {
+      i += 2
+      while (i < source.length && source[i] !== '\n' && source[i] !== '\r') i += 1
+      continue
+    }
+    if (ch === '/' && source[i + 1] === '*') {
+      const end = source.indexOf('*/', i + 2)
+      check(end >= 0, `Unterminated block comment in ${current}`)
+      i = end + 2
+      continue
+    }
+    if (ch === '\'' || ch === '"') {
+      const { token, next } = readStringLiteral(source, i, current)
+      tokens.push(token)
+      i = next
+      continue
+    }
+    if (ch === '`') {
+      i += 1
+      while (i < source.length) {
+        const tch = source[i]
+        if (tch === '\\') {
+          i += 2
+          continue
+        }
+        if (tch === '`') {
+          i += 1
+          break
+        }
+        if (tch === '$' && source[i + 1] === '{') {
+          const inner = tokenizeJs(source, current, i + 2, true)
+          tokens.push({ type: 'punct', value: '(' }, ...inner.tokens, { type: 'punct', value: ')' })
+          i = inner.next
+          continue
+        }
+        i += 1
+      }
+      tokens.push({ type: 'template' })
+      continue
+    }
+    if (ch === '/' && canStartRegex(tokens.at(-1))) {
+      i += 1
+      let inClass = false
+      while (i < source.length) {
+        const rch = source[i]
+        if (rch === '\\') {
+          i += 2
+          continue
+        }
+        if (rch === '[') {
+          inClass = true
+          i += 1
+          continue
+        }
+        if (rch === ']') {
+          inClass = false
+          i += 1
+          continue
+        }
+        if (rch === '/' && !inClass) {
+          i += 1
+          while (i < source.length && isIdentPart(source[i])) i += 1
+          break
+        }
+        check(rch !== '\n' && rch !== '\r', `Unterminated regex literal in ${current}`)
+        i += 1
+      }
+      tokens.push({ type: 'regex' })
+      continue
+    }
+    if (isIdentStart(ch)) {
+      let j = i + 1
+      while (j < source.length && isIdentPart(source[j])) j += 1
+      tokens.push({ type: 'ident', value: source.slice(i, j) })
+      i = j
+      continue
+    }
+    if (ch >= '0' && ch <= '9') {
+      let j = i + 1
+      while (j < source.length && (isIdentPart(source[j]) || source[j] === '.')) j += 1
+      tokens.push({ type: 'number' })
+      i = j
+      continue
+    }
+    if (stopAtClosingBrace) {
+      if (ch === '{') braceDepth += 1
+      else if (ch === '}') {
+        if (braceDepth === 0) return { tokens, next: i + 1 }
+        braceDepth -= 1
+      }
+    }
+    tokens.push({ type: 'punct', value: ch })
+    i += 1
+  }
+  return { tokens, next: i }
+}
+
+function extractModuleSpecifiers(source, current) {
+  const { tokens } = tokenizeJs(source, current)
+  const specifiers = []
+  for (let i = 0; i < tokens.length; i += 1) {
+    const tok = tokens[i]
+    const prev = i > 0 ? tokens[i - 1] : null
+    if (tok.type !== 'ident' || (prev?.type === 'punct' && prev.value === '.')) continue
+
+    if (tok.value === 'import') {
+      const next = tokens[i + 1]
+      if (!next) continue
+      if (next.type === 'punct' && next.value === '.') continue // import.meta
+      if (next.type === 'punct' && next.value === '(') {
+        let depth = 1
+        let j = i + 2
+        while (j < tokens.length && depth > 0) {
+          const inner = tokens[j]
+          if (inner.type === 'punct' && inner.value === '(') depth += 1
+          else if (inner.type === 'punct' && inner.value === ')') depth -= 1
+          j += 1
+        }
+        check(depth === 0, `Unterminated dynamic import in ${current}`)
+        const argTokens = tokens.slice(i + 2, j - 1)
+        const literal = argTokens.length === 1 && argTokens[0].type === 'string'
+        check(literal, `Dynamic import in ${current} must use a static string literal`)
+        specifiers.push(argTokens[0].value)
+        continue
+      }
+      if (next.type === 'string') {
+        specifiers.push(next.value)
+        continue
+      }
+      // Binding static import: import x from '...', import { a, b } from '...', import * as ns from '...'
+      let j = i + 1
+      let braceDepth = 0
+      while (j < tokens.length) {
+        const cur = tokens[j]
+        if (cur.type === 'punct' && cur.value === '{') braceDepth += 1
+        else if (cur.type === 'punct' && cur.value === '}') braceDepth = Math.max(0, braceDepth - 1)
+        else if (braceDepth === 0 && cur.type === 'punct' && cur.value === ';') break
+        else if (braceDepth === 0 && cur.type === 'ident' && cur.value === 'from') {
+          const target = tokens[j + 1]
+          check(target?.type === 'string', `Invalid import statement in ${current}`)
+          specifiers.push(target.value)
+          i = j + 1
+          break
+        }
+        j += 1
+      }
+      continue
+    }
+
+    if (tok.value === 'export') {
+      const next = tokens[i + 1]
+      if (!next) continue
+      if (next.type === 'punct' && next.value === '*') {
+        let j = i + 2
+        if (tokens[j]?.type === 'ident' && tokens[j].value === 'as' && tokens[j + 1]?.type === 'ident') {
+          j += 2
+        }
+        if (tokens[j]?.type === 'ident' && tokens[j].value === 'from') {
+          const target = tokens[j + 1]
+          check(target?.type === 'string', `Invalid export statement in ${current}`)
+          specifiers.push(target.value)
+          i = j + 1
+        }
+        continue
+      }
+      if (next.type === 'punct' && next.value === '{') {
+        let depth = 1
+        let j = i + 2
+        while (j < tokens.length && depth > 0) {
+          const inner = tokens[j]
+          if (inner.type === 'punct' && inner.value === '{') depth += 1
+          else if (inner.type === 'punct' && inner.value === '}') depth -= 1
+          j += 1
+        }
+        if (depth === 0 && tokens[j]?.type === 'ident' && tokens[j].value === 'from') {
+          const target = tokens[j + 1]
+          check(target?.type === 'string', `Invalid export statement in ${current}`)
+          specifiers.push(target.value)
+          i = j + 1
+        }
+      }
+    }
+  }
+  return specifiers
+}
 
 const schemas = new Map()
 for (const [file, kind] of manifests) {
@@ -82,14 +327,7 @@ function validatePluginModules(files, allowed) {
     visited.add(current)
     allowed.add(current)
     const source = files.get(current).text
-    const specifiers = []
-    for (const match of source.matchAll(STATIC_IMPORT_RE)) specifiers.push(match[1])
-    for (const match of source.matchAll(DYNAMIC_IMPORT_RE)) {
-      const raw = match[1].trim()
-      const literal = /^['"]([^'"]+)['"]$/.exec(raw)
-      check(literal, `Dynamic import in ${current} must use a static string literal`)
-      specifiers.push(literal[1])
-    }
+    const specifiers = extractModuleSpecifiers(source, current)
     for (const spec of specifiers) {
       if (spec.startsWith('node:')) continue
       check(spec.startsWith('./') || spec.startsWith('../'),
@@ -108,7 +346,7 @@ function skill(text, slug) {
   const data = parse(match[1], { maxAliasCount: 0 })
   check(data?.name === slug, 'Skill name must match its folder')
   check(typeof data.description === 'string' && data.description.trim() && data.description.length <= 1024, 'Invalid Skill description')
-  return { name: slug, summary: data.description.trim(), version: data.metadata?.version }
+  return { name: slug, summary: summarizeSkillDescription(data.description), version: data.metadata?.version }
 }
 
 function validatePublicHostname(host, { allowPlaceholderDomains = false } = {}, kindLabel = 'MCP') {
@@ -207,7 +445,7 @@ function theme(data) {
   }
 }
 
-function surface(messages) {
+function surface(messages, inputs = []) {
   const { surfaceId, components } = messages[1].updateComponents
   check(surfaceId === messages[0].createSurface.surfaceId, 'Mismatched surfaceId')
   const nodes = new Map(components.map(node => [node.id, node]))
@@ -223,6 +461,7 @@ function surface(messages) {
   }
   visit('root')
   check(!nodes.size, 'Unreachable components')
+  check(new Set(inputs.map(input => input.nodeId)).size === inputs.length && inputs.every(input => input.label.trim() && components.some(node => node.id === input.nodeId && node.component === 'Text')), 'Inputs must reference unique Text components')
 }
 
 function entry(dir, owner, slug, options) {
@@ -242,12 +481,13 @@ function entry(dir, owner, slug, options) {
   check(typeof version === 'string' && semver.valid(version) === version, 'Expected a SemVer version')
   let details = {}
   if (kind === 'plugin') details = plugin(data, id, files, allowed, options)
+  if (kind === 'bot-template') check(data.id === id, 'Bot template id must match publisher.slug')
   if (kind === 'mcp') {
     validateMcpUrl(data.url, { allowPlaceholderDomains: Boolean(options?.allowPlaceholderDomains) })
     details = { transport: data.transport, url: data.url }
   }
   if (kind === 'theme') theme(data)
-  if (kind === 'a2ui') surface(data.messages)
+  if (kind === 'a2ui') surface(data.messages, data.inputs)
   const hashes = {}
   for (const [path, file] of files) {
     check(allowed.has(path), 'Unexpected file: ' + path)

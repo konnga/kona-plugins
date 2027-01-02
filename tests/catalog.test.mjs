@@ -30,7 +30,7 @@ function edit(dir, file, mutate) {
 test('all templates scaffold valid entries after replacing placeholder MCP domain, refusing duplicates, reserved owners, and path escapes', t => {
   const cwd = temp(t)
   const run = (...args) => spawnSync(process.execPath, [resolve('scripts/new.mjs'), ...args], { cwd, encoding: 'utf8' })
-  const kinds = ['a2ui', 'mcp', 'plugin', 'skill', 'theme']
+  const kinds = ['a2ui', 'bot-template', 'mcp', 'plugin', 'skill', 'theme']
   for (const kind of kinds) {
     const result = run(kind, 'alice/my-' + kind)
     assert.equal(result.status, 0, result.stderr)
@@ -80,6 +80,45 @@ test('rejects bare package imports such as @kona/plugin-sdk in community index.m
   assert.throws(() => catalog(dir, EXAMPLE_OPTS), /Bare or remote import "@kona\/plugin-sdk"/)
 })
 
+test('module scanner handles multi-line import/export and ignores comments and strings', t => {
+  const dir = fixture(t)
+  mkdirSync(join(dir, 'demo/word-count/lib'), { recursive: true })
+  writeFileSync(join(dir, 'demo/word-count/lib/tokenize.mjs'), 'export const count = s => s.length\n')
+  writeFileSync(join(dir, 'demo/word-count/index.mjs'), [
+    '// import(notDynamic)',
+    '/* import { fake } from "not-a-package" */',
+    'const sample = "import(alsoNotDynamic)"',
+    'export {',
+    '  count,',
+    '} from "./lib/tokenize.mjs"',
+    'import {',
+    '  count as countAgain,',
+    '} from "./lib/tokenize.mjs"',
+    'export default { activate() { return [sample, countAgain] } }',
+    '',
+  ].join('\n'))
+  const built = catalog(dir, EXAMPLE_OPTS)
+  assert.ok(built.entries.find(e => e.kind === 'plugin').files['lib/tokenize.mjs'])
+
+  writeFileSync(join(dir, 'demo/word-count/index.mjs'), 'import {\n  definePlugin,\n} from "@kona/plugin-sdk"\nexport default definePlugin({ activate() {} })\n')
+  assert.throws(() => catalog(dir, EXAMPLE_OPTS), /Bare or remote import "@kona\/plugin-sdk"/)
+
+  writeFileSync(join(dir, 'demo/word-count/index.mjs'), 'import"@kona/plugin-sdk"\nexport default { activate() {} }\n')
+  assert.throws(() => catalog(dir, EXAMPLE_OPTS), /Bare or remote import "@kona\/plugin-sdk"/)
+})
+
+test('long SKILL.md descriptions up to 1024 chars truncate cleanly to 240-char catalog summary', t => {
+  const dir = fixture(t)
+  const desc = 'a'.repeat(600)
+  writeFileSync(join(dir, 'demo/review-diff/SKILL.md'), `---\nname: review-diff\ndescription: ${desc}\nmetadata:\n  version: "0.1.0"\n---\n\nReview carefully.\n`)
+  const entry = catalog(dir, EXAMPLE_OPTS).entries.find(e => e.kind === 'skill')
+  assert.equal(entry.summary.length, 240)
+  assert.ok(entry.summary.endsWith('…'))
+
+  writeFileSync(join(dir, 'demo/review-diff/SKILL.md'), `---\nname: review-diff\ndescription: ${'b'.repeat(1025)}\nmetadata:\n  version: "0.1.0"\n---\n\nReview carefully.\n`)
+  assert.throws(() => catalog(dir, EXAMPLE_OPTS), /Invalid Skill description/)
+})
+
 test('theme supports optional syntax palette', t => {
   const dir = fixture(t)
   edit(dir, 'harbor/theme.json', d => {
@@ -88,6 +127,14 @@ test('theme supports optional syntax palette', t => {
   })
   const built = catalog(dir, EXAMPLE_OPTS)
   assert.ok(built.entries.find(e => e.kind === 'theme'))
+})
+
+test('Bot templates reject local state, unknown fields and mismatched identity', t => {
+  for (const change of [{ projectIds: ['private'] }, { primary: { agentId: 'codex', model: 'paid' } }, { instructions: ' ' }, { name: ' ' }, { id: 'alice.other' }]) {
+    const dir = fixture(t)
+    edit(dir, 'code-review/bot-template.json', data => Object.assign(data, change))
+    assert.throws(() => catalog(dir, EXAMPLE_OPTS), /bot-template.json|match publisher/)
+  }
 })
 
 test('plugin networkHosts allowlist and optional i18n are emitted in catalog output', t => {
@@ -147,4 +194,14 @@ test('rejects a symlink before reading its target', t => {
   const dir = fixture(t)
   symlinkSync('missing', join(dir, 'demo/docs/README.md'))
   assert.throws(() => catalog(dir, EXAMPLE_OPTS), /Links/)
+})
+
+test('manual card inputs must reference distinct Text nodes and never allow expressions', t => {
+  const dir = fixture(t)
+  edit(dir, 'build-report/a2ui.json', data => { data.inputs = [{ nodeId: 'title', label: '标题' }] })
+  assert.ok(catalog(dir, EXAMPLE_OPTS).entries.find(entry => entry.kind === 'a2ui'))
+  for (const inputs of [[{ nodeId: 'root', label: '错误目标' }], [{ nodeId: 'title', label: ' ' }], [{ nodeId: 'missing', label: '缺失' }], [{ nodeId: 'title', label: '标题' }, { nodeId: 'title', label: '重复' }], [{ nodeId: 'title', label: '标题', expression: 'readFile()' }]]) {
+    edit(dir, 'build-report/a2ui.json', data => { data.inputs = inputs })
+    assert.throws(() => catalog(dir, EXAMPLE_OPTS))
+  }
 })

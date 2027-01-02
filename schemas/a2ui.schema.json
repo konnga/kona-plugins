@@ -2,11 +2,27 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
   "additionalProperties": false,
-  "required": ["name", "summary", "version", "messages"],
+  "required": [
+    "name",
+    "summary",
+    "version",
+    "messages"
+  ],
   "properties": {
-    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
-    "summary": { "type": "string", "minLength": 1, "maxLength": 240 },
-    "version": { "type": "string", "maxLength": 64 },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "version": {
+      "type": "string",
+      "maxLength": 64
+    },
     "messages": {
       "type": "array",
       "minItems": 2,
@@ -16,16 +32,28 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["version", "createSurface"],
+          "required": [
+            "version",
+            "createSurface"
+          ],
           "properties": {
-            "version": { "const": "1.0" },
+            "version": {
+              "const": "1.0"
+            },
             "createSurface": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["surfaceId", "catalogId"],
+              "required": [
+                "surfaceId",
+                "catalogId"
+              ],
               "properties": {
-                "surfaceId": { "$ref": "#/definitions/id" },
-                "catalogId": { "const": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json" }
+                "surfaceId": {
+                  "$ref": "#/definitions/id"
+                },
+                "catalogId": {
+                  "const": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+                }
               }
             }
           }
@@ -33,55 +61,139 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["version", "updateComponents"],
+          "required": [
+            "version",
+            "updateComponents"
+          ],
           "properties": {
-            "version": { "const": "1.0" },
+            "version": {
+              "const": "1.0"
+            },
             "updateComponents": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["surfaceId", "components"],
+              "required": [
+                "surfaceId",
+                "components"
+              ],
               "properties": {
-                "surfaceId": { "$ref": "#/definitions/id" },
-                "components": { "type": "array", "minItems": 1, "maxItems": 64, "items": { "$ref": "#/definitions/component" } }
+                "surfaceId": {
+                  "$ref": "#/definitions/id"
+                },
+                "components": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 64,
+                  "items": {
+                    "$ref": "#/definitions/component"
+                  }
+                }
               }
             }
           }
         }
       ]
+    },
+    "inputs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "nodeId",
+          "label"
+        ],
+        "properties": {
+          "nodeId": {
+            "$ref": "#/definitions/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        }
+      }
     }
   },
   "definitions": {
-    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$" },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
     "component": {
       "oneOf": [
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["id", "component", "child"],
+          "required": [
+            "id",
+            "component",
+            "child"
+          ],
           "properties": {
-            "id": { "$ref": "#/definitions/id" },
-            "component": { "const": "Card" },
-            "child": { "$ref": "#/definitions/id" }
+            "id": {
+              "$ref": "#/definitions/id"
+            },
+            "component": {
+              "const": "Card"
+            },
+            "child": {
+              "$ref": "#/definitions/id"
+            }
           }
         },
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["id", "component", "children"],
+          "required": [
+            "id",
+            "component",
+            "children"
+          ],
           "properties": {
-            "id": { "$ref": "#/definitions/id" },
-            "component": { "enum": ["Column", "Row"] },
-            "children": { "type": "array", "minItems": 1, "maxItems": 32, "uniqueItems": true, "items": { "$ref": "#/definitions/id" } }
+            "id": {
+              "$ref": "#/definitions/id"
+            },
+            "component": {
+              "enum": [
+                "Column",
+                "Row"
+              ]
+            },
+            "children": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 32,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/definitions/id"
+              }
+            }
           }
         },
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["id", "component", "text"],
+          "required": [
+            "id",
+            "component",
+            "text"
+          ],
           "properties": {
-            "id": { "$ref": "#/definitions/id" },
-            "component": { "const": "Text" },
-            "text": { "type": "string", "minLength": 1, "maxLength": 1000 }
+            "id": {
+              "$ref": "#/definitions/id"
+            },
+            "component": {
+              "const": "Text"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            }
           }
         }
       ]
